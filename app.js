@@ -189,6 +189,7 @@ function startTimer(minutes, { tick, done }) {
     tick(e);
     if (total && e >= total) {
       clearInterval(timer); timer = null;
+      ask.close();
       $('#pause').hidden = true;
       $('#quit').textContent = '라운지로';
       done(); chime();
@@ -217,9 +218,13 @@ function chime() {
   });
 }
 
+const ask = document.getElementById('ask');
+ask.onclose = () => { if (ask.returnValue === 'quit') home(); };
+
 function leave() {
-  if (timer && !confirm('공부를 그만할까?')) return;
-  home();
+  if (!timer) return home();
+  ask.returnValue = '';
+  ask.showModal();
 }
 
 homeBtn.onclick = leave;
