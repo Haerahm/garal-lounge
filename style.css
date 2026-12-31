@@ -109,3 +109,5 @@ main { padding-block: 40px; }
 .buddy { height: var(--bh); width: calc(var(--bh) * 654 / 612); }
 .scene .glass { --k: min(.044vh, .05vw); width: calc(var(--w) * var(--k)); margin-bottom: calc(var(--bh) * .05); }
 .scene .bowl { width: min(360px, 44vw, 44vh); margin-bottom: calc(var(--bh) * .03); }
+.scene.behind::before { z-index: 1; }
+.scene.behind .glass, .scene.behind .bowl { z-index: 2; }

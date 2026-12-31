@@ -87,7 +87,11 @@ function sizes(drink) {
 const buddyArt = pose => `art/buddy-${pose}.png`;
 ['study', 'pause', 'done'].forEach(p => new Image().src = buddyArt(p));
 const table = food => `<div class="scene"><img class="buddy" id="buddy" src="${buddyArt('study')}" alt="">${food}</div>`;
-const pose = name => { $('#buddy').src = buddyArt(name); };
+const pose = name => {
+  $('#buddy').src = buddyArt(name);
+  // 완료 그림은 책상이 없어서 갈색 테이블이 몸 앞에 와요
+  $('.scene').classList.toggle('behind', name === 'done');
+};
 
 function glassSvg(d) {
   const c = CUPS[d.cup];
