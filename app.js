@@ -103,7 +103,7 @@ function records() {
   const date = at => new Date(at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' });
   show(`<div class="receipt"><h2>기록</h2>
     <ul>${line('오늘', time(log.filter(r => r.at >= +day)))}${line('이번 주', time(week))}${line('전체', time(log))}</ul>
-    <div class="shelf">${towers || '<p>시간을 다 채우면 빈 잔이 쌓여요</p>'}</div>
+    <div class="shelf">${towers || '<p>시간을 다 채우면<br>빈 잔이 쌓여요</p>'}</div>
     ${towers ? `<ul>${line('빈 잔', `${count(false)}개`)}${line('빈 그릇', `${count(true)}개`)}</ul>` : ''}
     ${log.length ? `<ul class="history">${log.slice(-30).reverse().map(r => line(`${date(r.at)} ${r.name}`, time([r]))).join('')}</ul>` : '<p>아직 없음</p>'}</div>`);
 }
