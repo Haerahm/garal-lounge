@@ -1,12 +1,12 @@
 // ── 음료 추가하는 곳 ──────────────────────────────
-// 컵: 그림 크기(w, h), 음료 바닥 높이(bottom), 수면 가운데(cx), 수면 납작한 정도(ry),
+// 컵: 그림 크기(w, h), 음료 바닥 높이(bottom), 수면 가운데(cx), 잔 입구 타원의 세로/가로 비율(rim),
 // surfaceFrom: 이 높이 아래부터 수면을 그림, width: [높이, 수면 반너비]
 const CUPS = {
-  tall: { empty: 'tall-empty', w: 407, h: 775, bottom: 712, cx: 196, ry: 17, surfaceFrom: 190,
+  tall: { empty: 'tall-empty', w: 407, h: 775, bottom: 712, cx: 196, rim: .30, surfaceFrom: 135,
     width: [[140, 170], [390, 158], [690, 130]] },
-  ribbed: { empty: 'ribbed-empty', w: 392, h: 572, bottom: 520, cx: 196, ry: 17, surfaceFrom: 135,
+  ribbed: { empty: 'ribbed-empty', w: 392, h: 572, bottom: 520, cx: 196, rim: .32, surfaceFrom: 100,
     width: [[150, 170], [505, 156]] },
-  teacup: { empty: 'cup-empty', w: 626, h: 446, bottom: 343, cx: 301, ry: 26, surfaceFrom: 115,
+  teacup: { empty: 'cup-empty', w: 626, h: 446, bottom: 343, cx: 301, rim: .27, surfaceFrom: 95,
     width: [[90, 196], [190, 186], [290, 146], [340, 108]] },
 };
 // top: 음료(토핑)의 맨 위 높이, colors: [이 높이부터, 수면색, 테두리색]
@@ -16,7 +16,7 @@ const DRINKS = [
   { id: 'cream', name: '생크림 아메리카노', cup: 'tall', top: 80, colors: [[0, '#f4f1ea', '#bdb29e'], [416, '#b9702c', '#4a1f0c']] },
   { id: 'unicorn', name: '유니콘 프라페', cup: 'tall', top: 0,
     // 잔이 낮아서 빈 잔 그림을 바닥 기준으로 눌러요
-    glass: .788, surfaceFrom: 300, colors: [[0, '#f8eef4', '#d58ac4'], [316, '#d3aadd', '#8a63a8']] },
+    glass: .788, surfaceFrom: 290, colors: [[0, '#f8eef4', '#d58ac4'], [316, '#d3aadd', '#8a63a8']] },
   { id: 'latte', name: '아이스 라떼', cup: 'ribbed', top: 30, colors: [[0, '#cf9a5c', '#7a4a1c'], [330, '#f3ebd8', '#bda878']] },
   { id: 'matcha', name: '말차 라떼', cup: 'ribbed', top: 28, colors: [[0, '#9fc25a', '#3f5f18'], [354, '#eee9d8', '#a9a58c']] },
   { id: 'sesame', name: '흑임자 라떼', cup: 'ribbed', top: 39, colors: [[0, '#bdbdba', '#6d6d6a'], [279, '#7a4620', '#3f200c'], [364, '#efeee6', '#a8a79c']] },
@@ -95,7 +95,7 @@ function glassSvg(d) {
   return `<svg class="glass" style="--w:${c.w}" viewBox="0 0 ${c.w} ${c.h}" role="img" aria-label="${d.name}">
     <clipPath id="level"><rect id="liquid" width="${c.w}" height="${c.h}"/></clipPath>
     ${img(c.empty, d.glass ? `preserveAspectRatio="none" transform="translate(0 ${c.h * (1 - d.glass)}) scale(1 ${d.glass})"` : '')}${img(d.id, 'clip-path="url(#level)"')}
-    <ellipse id="surface" cx="${c.cx}" ry="${c.ry}" stroke-width="5" style="display:none"/></svg>`;
+    <ellipse id="surface" cx="${c.cx}" stroke-width="5" fill-opacity=".85" style="display:none"/></svg>`;
 }
 
 // [높이, 반너비] 표에서 y 높이의 반너비를 구해요
@@ -112,12 +112,17 @@ function cafeStudy(drink, minutes) {
     <div class="bubble" id="bubble" aria-live="polite"></div>
     ${table(glassSvg(drink))}${controls()}`);
   const liquid = $('#liquid'), surface = $('#surface'), cup = CUPS[drink.cup];
+  // 수면은 잔 입구와 같은 비율의 타원. 가장 낮을 때도 바닥 밖으로 안 나가게 올려요
+  const flat = cup.rim * (drink.glass || 1);
+  const low = cup.bottom - halfWidth(cup.width, cup.bottom) * flat;
   const setLevel = left => {
-    const y = drink.top + (cup.bottom - drink.top) * (1 - left);
+    const y = drink.top + (low - drink.top) * (1 - left);
     liquid.setAttribute('y', left >= 1 ? 0 : left > 0 ? y : cup.h);
     const [, fill, edge] = drink.colors.findLast(([from]) => y >= from);
     surface.setAttribute('cy', y);
-    surface.setAttribute('rx', halfWidth(cup.width, y));
+    const rx = halfWidth(cup.width, y);
+    surface.setAttribute('rx', rx);
+    surface.setAttribute('ry', rx * flat);
     surface.setAttribute('fill', fill);
     surface.setAttribute('stroke', edge);
     surface.style.display = left > 0 && y > (drink.surfaceFrom || cup.surfaceFrom) ? '' : 'none';
