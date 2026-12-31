@@ -115,7 +115,8 @@ main { padding-block: 40px; }
 /* 기록 */
 .home #records { margin-top: 20px; }
 .shelf { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: center; align-items: flex-end; min-height: 64px; margin-bottom: 12px; border-bottom: 8px solid #c4854f; box-shadow: 0 4px 0 #7d4c2a; }
-.shelf p { align-self: center; }
+.receipt.record { width: min(420px, 100%); }
+.shelf p { align-self: center; white-space: nowrap; font-size: min(1em, 4vw); }
 .tower { display: flex; flex-direction: column-reverse; align-items: center; }
 .tower img { height: 56px; }
 .tower img + img { margin-bottom: -44px; }
