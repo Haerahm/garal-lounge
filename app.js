@@ -46,6 +46,16 @@ const homeBtn = document.getElementById('home');
 let timer = null;
 let audio = null;
 
+// ── 저장: 진행 중인 타이머와 공부 기록은 이 브라우저에 남아요 ──
+const SESSION = 'garal-session', LOG = 'garal-log';
+const load = (key, fallback) => {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+};
+const store = (key, value) => {
+  try { value == null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(value)); } catch {}
+};
+let quitSession = () => {};
+
 const $ = s => app.querySelector(s);
 const $$ = s => [...app.querySelectorAll(s)];
 
@@ -60,9 +70,30 @@ function home() {
   const shop = (id, key, sign) => `<button class="shop ${key}" id="${id}">
     <span class="front"><img src="art/shop-${key}.png" alt=""><span class="sign">${sign}</span></span></button>`;
   show(`<div class="home"><h1>welcome to GARAL LOUNGE</h1>
-    <div class="street">${shop('ga', 'cafe', '가페')}${shop('ral', 'mala', '마랄탕')}</div></div>`, true);
+    <div class="street">${shop('ga', 'cafe', '가페')}${shop('ral', 'mala', '마랄탕')}</div>
+    <button class="btn" id="records">기록</button></div>`, true);
+  $('#records').onclick = records;
   $('#ga').onclick = drinks;
   $('#ral').onclick = () => market({});
+}
+
+// ── 기록 ─────────────────────────────────────────
+function records() {
+  const log = load(LOG, []);
+  const day = new Date(); day.setHours(0, 0, 0, 0);
+  const monday = new Date(day); monday.setDate(day.getDate() - (day.getDay() + 6) % 7);
+  const time = list => {
+    const m = Math.floor(list.reduce((sum, r) => sum + r.sec, 0) / 60);
+    return m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간 ${m % 60}분`;
+  };
+  const week = log.filter(r => r.at >= +monday);
+  const line = (a, b) => `<li><span>${a}</span><span>${b}</span></li>`;
+  const icon = r => `<img src="${r.drink ? art(r.drink) : 'art/bowl-full.png'}" alt="${r.name}" title="${r.name}">`;
+  const date = at => new Date(at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' });
+  show(`<div class="receipt"><h2>기록</h2>
+    <ul>${line('오늘', time(log.filter(r => r.at >= +day)))}${line('이번 주', time(week))}${line('전체', time(log))}</ul>
+    ${week.length ? `<div class="cups">${week.map(icon).join('')}</div>` : ''}
+    ${log.length ? `<ul class="history">${log.slice(-30).reverse().map(r => line(`${date(r.at)} ${r.name}`, time([r]))).join('')}</ul>` : '<p>아직 없음</p>'}</div>`);
 }
 
 // ── 가페 ─────────────────────────────────────────
@@ -133,7 +164,7 @@ function dotEllipse(cx, cy, rx, ry, ice) {
   return { fill, light, edge };
 }
 
-function cafeStudy(drink, minutes) {
+function cafeStudy(drink, minutes, saved) {
   show(`<p class="sub">가페 · ${drink.name}</p><div class="time" id="time"></div>
     <div class="bubble" id="bubble" aria-live="polite"></div>
     ${table(glassSvg(drink))}${controls()}`);
@@ -158,7 +189,7 @@ function cafeStudy(drink, minutes) {
     // unlimited 는 60분마다 한 잔을 비우고 리필
     tick: elapsed => setLevel(minutes ? 1 - elapsed / (minutes * 60) : 1 - (elapsed % 3600) / 3600),
     done: () => { setLevel(0); $('#bubble').textContent = '다 마셨다!'; },
-  });
+  }, saved || { kind: 'cafe', drink: drink.id, name: drink.name, minutes });
 }
 
 // ── 마랄탕 ───────────────────────────────────────
@@ -221,7 +252,7 @@ function bowlSvg(lines) {
     ${pieces}</svg>`;
 }
 
-function malaStudy(lines, minutes) {
+function malaStudy(lines, minutes, saved) {
   show(`<p class="sub">마랄탕 · ${minutes}분</p><div class="time" id="time"></div>
     <div class="bubble" id="bubble" aria-live="polite"></div>
     ${table(bowlSvg(lines))}${controls()}`);
@@ -238,19 +269,34 @@ function malaStudy(lines, minutes) {
       broth.setAttribute('ry', 398 - 280 * ratio);
     },
     done: () => { $('#liquid').style.display = 'none'; $('#bubble').textContent = '완탕!'; },
-  });
+  }, saved || { kind: 'mala', name: '마랄탕', minutes, lines: lines.map(([g, q]) => [g.id, q]) });
 }
 
 // ── 타이머 ───────────────────────────────────────
 const controls = () => '<div class="row"><button class="btn" id="pause">잠깐 멈춤</button><button class="btn dark" id="quit">그만하기</button></div>';
 
-function startTimer(minutes, { tick, done }) {
+// session: banked 는 지금까지 공부한 초, since 는 다시 시작한 시각(멈춤이면 null)
+function startTimer(minutes, { tick, done }, session) {
   audio ||= new (window.AudioContext || window.webkitAudioContext)();
   const total = minutes * 60;
-  let banked = 0, since = Date.now(), paused = false;
-  const elapsed = () => banked + (paused ? 0 : (Date.now() - since) / 1000 * SPEED);
+  session.id ??= Date.now();
+  session.banked ??= 0;
+  if (session.since === undefined) session.since = Date.now();
+  const elapsed = () => {
+    const e = session.banked + (session.since ? (Date.now() - session.since) / 1000 * SPEED : 0);
+    return total ? Math.min(e, total) : e;
+  };
+  const save = () => { session.seen = Date.now(); store(SESSION, session); };
+  // 끝났거나 그만둘 때 기록에 남겨요 (1분 미만과 ?speed 확인용은 빼고)
+  const finish = () => {
+    const sec = Math.round(elapsed()), { id, drink, name } = session;
+    store(SESSION, null);
+    if (SPEED !== 1 || sec < 60) return;
+    store(LOG, [...load(LOG, []).filter(r => r.id !== id), { id, at: Date.now(), drink, name, sec }]);
+  };
+  quitSession = finish;
   const update = () => {
-    const e = total ? Math.min(elapsed(), total) : elapsed();
+    const e = elapsed();
     const s = total ? Math.ceil(total - e) : Math.floor(e);
     const text = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
     $('#time').textContent = text;
@@ -258,19 +304,24 @@ function startTimer(minutes, { tick, done }) {
     tick(e);
     if (total && e >= total) {
       clearInterval(timer); timer = null;
+      finish();
       ask.close();
       $('#pause').hidden = true;
       $('#quit').textContent = '라운지로';
       pose('done'); done(); chime();
-    }
+    } else save();
+  };
+  const showPaused = () => {
+    $('#pause').textContent = session.since ? '잠깐 멈춤' : '이어서 하기';
+    pose(session.since ? 'study' : 'pause');
   };
   $('#pause').onclick = () => {
-    if (paused) since = Date.now(); else banked = elapsed();
-    paused = !paused;
-    $('#pause').textContent = paused ? '이어서 하기' : '잠깐 멈춤';
-    pose(paused ? 'pause' : 'study');
+    if (session.since) { session.banked = elapsed(); session.since = null; }
+    else session.since = Date.now();
+    showPaused(); save();
   };
   $('#quit').onclick = leave;
+  showPaused();
   timer = setInterval(update, 250);
   update();
 }
@@ -289,7 +340,7 @@ function chime() {
 }
 
 const ask = document.getElementById('ask');
-ask.onclose = () => { if (ask.returnValue === 'quit') home(); };
+ask.onclose = () => { if (ask.returnValue === 'quit') { quitSession(); home(); } };
 
 function leave() {
   if (!timer) return home();
@@ -298,5 +349,22 @@ function leave() {
 }
 
 homeBtn.onclick = leave;
-addEventListener('beforeunload', e => { if (timer) e.preventDefault(); });
-home();
+// 새로고침한 화면에서는 한 번 눌러야 끝나는 소리가 나요
+addEventListener('pointerdown', () => audio?.resume());
+
+// 하던 타이머가 있으면 이어서. 3시간 넘게 닫혀 있었으면 마지막으로 본 시점에서 멈춘 채로
+function resume() {
+  const s = load(SESSION, null);
+  if (!s) return false;
+  if (s.since && Date.now() - s.seen > 3 * 3600 * 1000) {
+    s.banked += (s.seen - s.since) / 1000 * SPEED;
+    s.since = null;
+  }
+  const drink = DRINKS.find(d => d.id === s.drink);
+  const lines = (s.lines || []).map(([id, q]) => [INGREDIENTS.find(g => g.id === id), q]).filter(([g]) => g);
+  if (s.kind === 'cafe' && drink) cafeStudy(drink, s.minutes, s);
+  else if (s.kind === 'mala' && lines.length) malaStudy(lines, s.minutes, s);
+  else return false;
+  return true;
+}
+if (!resume()) home();

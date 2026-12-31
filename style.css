@@ -111,3 +111,10 @@ main { padding-block: 40px; }
 .scene .bowl { width: min(360px, 44vw, 44vh); margin-bottom: calc(var(--bh) * .03); }
 .scene.behind::before { z-index: 1; }
 .scene.behind .glass, .scene.behind .bowl { z-index: 2; }
+
+/* 기록 */
+.home #records { margin-top: 20px; }
+.cups { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: flex-end; margin-bottom: 12px; }
+.cups img { height: 44px; }
+.receipt .history { max-height: 30vh; overflow-y: auto; border-bottom: 0; margin-bottom: 0; font-size: 14px; }
+.history li { gap: 12px; }
