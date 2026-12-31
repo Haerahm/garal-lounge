@@ -100,3 +100,12 @@ main { padding-block: 40px; }
 .time { font-size: clamp(56px, min(13vw, 14vh), 112px); }
 .bowl { width: min(560px, 94vw, 60vh); }
 .add img { height: clamp(52px, 10.5vh, 130px); }
+
+/* 공부 화면: 캐릭터와 음식을 나무 책상 위에 */
+.scene { --bh: min(44vh, 50vw); position: relative; align-items: flex-end; gap: 2vw; width: fit-content; max-width: 100%; margin-inline: auto; padding: 0 16px; }
+/* 책상 높이 = 캐릭터 그림에서 아래 13% */
+.scene::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--bh) * .129); background: #c4854f; border-top: 4px solid #7a4a2a; border-bottom: 6px solid #7a4a2a; }
+.scene > * { position: relative; }
+.buddy { height: var(--bh); width: calc(var(--bh) * 654 / 612); }
+.scene .glass { --k: min(.044vh, .05vw); width: calc(var(--w) * var(--k)); margin-bottom: calc(var(--bh) * .05); }
+.scene .bowl { width: min(360px, 44vw, 44vh); margin-bottom: calc(var(--bh) * .03); }

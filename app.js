@@ -83,6 +83,12 @@ function sizes(drink) {
   $('#go').onclick = () => cafeStudy(drink, SIZES[picked][1]);
 }
 
+// ── 캐릭터: art/buddy-study · pause · done ───────
+const buddyArt = pose => `art/buddy-${pose}.png`;
+['study', 'pause', 'done'].forEach(p => new Image().src = buddyArt(p));
+const table = food => `<div class="scene"><img class="buddy" id="buddy" src="${buddyArt('study')}" alt="">${food}</div>`;
+const pose = name => { $('#buddy').src = buddyArt(name); };
+
 function glassSvg(d) {
   const c = CUPS[d.cup];
   const img = (name, extra = '') => `<image href="${art(name)}" width="${c.w}" height="${c.h}" ${extra}/>`;
@@ -104,7 +110,7 @@ function halfWidth(table, y) {
 function cafeStudy(drink, minutes) {
   show(`<p class="sub">가페 · ${drink.name}</p><div class="time" id="time"></div>
     <div class="bubble" id="bubble" aria-live="polite"></div>
-    <div class="scene">${glassSvg(drink)}</div>${controls()}`);
+    ${table(glassSvg(drink))}${controls()}`);
   const liquid = $('#liquid'), surface = $('#surface'), cup = CUPS[drink.cup];
   const setLevel = left => {
     const y = drink.top + (cup.bottom - drink.top) * (1 - left);
@@ -186,7 +192,7 @@ function bowlSvg(lines) {
 function malaStudy(lines, minutes) {
   show(`<p class="sub">마랄탕 · ${minutes}분</p><div class="time" id="time"></div>
     <div class="bubble" id="bubble" aria-live="polite"></div>
-    <div class="scene">${bowlSvg(lines)}</div>${controls()}`);
+    ${table(bowlSvg(lines))}${controls()}`);
   const pieces = $$('.piece').sort((a, b) => b.dataset.k - a.dataset.k); // 먹는 순서
   const broth = $('#broth');
   let eaten = 0;
@@ -223,13 +229,14 @@ function startTimer(minutes, { tick, done }) {
       ask.close();
       $('#pause').hidden = true;
       $('#quit').textContent = '라운지로';
-      done(); chime();
+      pose('done'); done(); chime();
     }
   };
   $('#pause').onclick = () => {
     if (paused) since = Date.now(); else banked = elapsed();
     paused = !paused;
     $('#pause').textContent = paused ? '이어서 하기' : '잠깐 멈춤';
+    pose(paused ? 'pause' : 'study');
   };
   $('#quit').onclick = leave;
   timer = setInterval(update, 250);
