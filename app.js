@@ -46,13 +46,14 @@ const homeBtn = document.getElementById('home');
 let timer = null;
 let audio = null;
 
-// ── 저장: 진행 중인 타이머와 공부 기록은 이 브라우저에 남아요 ──
+// ── 저장: 진행 중인 타이머는 새로고침까지만, 공부 기록은 이 브라우저에 계속 ──
 const SESSION = 'garal-session', LOG = 'garal-log';
+const storage = key => key === SESSION ? sessionStorage : localStorage; // 타이머는 창을 닫으면 사라져요
 const load = (key, fallback) => {
-  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+  try { return JSON.parse(storage(key).getItem(key)) ?? fallback; } catch { return fallback; }
 };
 const store = (key, value) => {
-  try { value == null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(value)); } catch {}
+  try { value == null ? storage(key).removeItem(key) : storage(key).setItem(key, JSON.stringify(value)); } catch {}
 };
 let quitSession = () => {};
 
@@ -352,7 +353,7 @@ homeBtn.onclick = leave;
 // 새로고침한 화면에서는 한 번 눌러야 끝나는 소리가 나요
 addEventListener('pointerdown', () => audio?.resume());
 
-// 하던 타이머가 있으면 이어서. 3시간 넘게 닫혀 있었으면 마지막으로 본 시점에서 멈춘 채로
+// 새로고침 전에 하던 타이머가 있으면 이어서. 3시간 넘게 지나 되살아났으면 마지막으로 본 시점에서 멈춘 채로
 function resume() {
   const s = load(SESSION, null);
   if (!s) return false;
@@ -367,4 +368,6 @@ function resume() {
   else return false;
   return true;
 }
+// 실수로 창을 닫지 않게 한 번 물어봐요
+addEventListener('beforeunload', e => { if (timer) e.preventDefault(); });
 if (!resume()) home();
