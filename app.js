@@ -89,11 +89,22 @@ function records() {
   };
   const week = log.filter(r => r.at >= +monday);
   const line = (a, b) => `<li><span>${a}</span><span>${b}</span></li>`;
-  const icon = r => `<img src="${r.drink ? art(r.drink) : 'art/bowl-full.png'}" alt="${r.name}" title="${r.name}">`;
+  // 끝까지 채운 것만 빈 잔·빈 그릇이 돼요. 같은 모양끼리 5개씩 쌓아요
+  const empties = {};
+  for (const r of log.filter(r => r.done)) {
+    const drink = DRINKS.find(d => d.id === r.drink);
+    const src = drink ? art(CUPS[drink.cup].empty) : 'art/bowl-empty.png';
+    (empties[src] ||= []).push(r.name);
+  }
+  const count = bowl => Object.entries(empties).reduce((n, [src, names]) => n + (src.includes('bowl') === bowl ? names.length : 0), 0);
+  const towers = Object.entries(empties).flatMap(([src, names]) =>
+    Array.from({ length: Math.ceil(names.length / 5) }, (_, i) =>
+      `<div class="tower${src.includes('bowl') ? ' bowls' : ''}">${names.slice(i * 5, i * 5 + 5).map(n => `<img src="${src}" alt="${n}" title="${n}">`).join('')}</div>`)).join('');
   const date = at => new Date(at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' });
   show(`<div class="receipt"><h2>기록</h2>
     <ul>${line('오늘', time(log.filter(r => r.at >= +day)))}${line('이번 주', time(week))}${line('전체', time(log))}</ul>
-    ${week.length ? `<div class="cups">${week.map(icon).join('')}</div>` : ''}
+    <div class="shelf">${towers || '<p>시간을 다 채우면 빈 잔이 쌓여요</p>'}</div>
+    ${towers ? `<ul>${line('빈 잔', `${count(false)}개`)}${line('빈 그릇', `${count(true)}개`)}</ul>` : ''}
     ${log.length ? `<ul class="history">${log.slice(-30).reverse().map(r => line(`${date(r.at)} ${r.name}`, time([r]))).join('')}</ul>` : '<p>아직 없음</p>'}</div>`);
 }
 
@@ -293,7 +304,7 @@ function startTimer(minutes, { tick, done }, session) {
     const sec = Math.round(elapsed()), { id, drink, name } = session;
     store(SESSION, null);
     if (SPEED !== 1 || sec < 60) return;
-    store(LOG, [...load(LOG, []).filter(r => r.id !== id), { id, at: Date.now(), drink, name, sec }]);
+    store(LOG, [...load(LOG, []).filter(r => r.id !== id), { id, at: Date.now(), drink, name, sec, done: total > 0 && elapsed() >= total }]);
   };
   quitSession = finish;
   const update = () => {
