@@ -32,7 +32,7 @@ const INGREDIENTS = [
   ['eomuk', '어묵'], ['beef', '소고기'], ['shrimp', '새우완자'],
 ].map(([id, name]) => ({ id, name }));
 
-const SIZES = [['tall', 25], ['grande', 45], ['venti', 60], ['unlimited', 0]];
+const SIZES = [['tall', 30], ['grande', 60], ['venti', 90], ['unlimited', 0]];
 const MIN_PER_ITEM = 10;
 // 확인용: 주소 끝에 ?speed=60 을 붙이면 1초가 1분처럼 흘러요.
 const SPEED = Number(new URLSearchParams(location.search).get('speed')) || 1;
