@@ -11,7 +11,7 @@ const CUPS = {
 };
 // top: 음료(토핑)의 맨 위 높이, colors: [이 높이부터, 수면색, 테두리색]
 const DRINKS = [
-  { id: 'ashotchu', name: '아샷추', cup: 'tall', top: 49, colors: [[0, '#e8b468', '#8a4a14']] },
+  { id: 'ashotchu', name: '아이스티', cup: 'tall', top: 49, colors: [[0, '#e8b468', '#8a4a14']] },
   { id: 'americano', name: '아이스 아메리카노', cup: 'tall', top: 79, colors: [[0, '#b9702c', '#4a1f0c']] },
   { id: 'cream', name: '생크림 아메리카노', cup: 'tall', top: 80, colors: [[0, '#f4f1ea', '#bdb29e'], [416, '#b9702c', '#4a1f0c']] },
   { id: 'unicorn', name: '유니콘 프라페', cup: 'tall', top: 0, colors: [[0, '#f8eef4', '#d58ac4'], [316, '#d3aadd', '#8a63a8']] },
