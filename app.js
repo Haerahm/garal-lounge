@@ -159,7 +159,7 @@ function halfWidth(table, y) {
 // 그림의 도트 한 칸 크기. 수면도 같은 크기의 네모로 쌓아요
 const DOT = 8;
 // (cx, cy) 중심의 타원을 도트로: 안쪽, 반사광, 테두리를 path 로 돌려줘요
-function dotEllipse(cx, cy, rx, ry, ice) {
+function dotEllipse(cx, cy, rx, ry, ice, DOT = 8) {
   const nx = Math.ceil(rx / DOT), ny = Math.ceil(ry / DOT);
   const inside = (i, j) => (((i + .5) * DOT) / rx) ** 2 + (((j + .5) * DOT) / ry) ** 2 <= 1;
   let fill = '', light = '', edge = '';
@@ -254,14 +254,24 @@ function bowlSvg(lines) {
   const pieces = items.map((g, k) => {
     const angle = k * 2.4, r = items.length > 1 ? Math.sqrt((k + .5) / items.length) : 0;
     const x = 813 + Math.cos(angle) * r * 440, y = 570 + Math.sin(angle) * r * 220;
-    return { y, html: `<image class="piece" data-k="${k}" href="art/hot-${g.id}.png" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}"/>` };
+    return { y, html: `<image class="piece" data-k="${k}" data-dx="${x - 813}" data-dy="${y - 586}" data-size="${size}" href="art/hot-${g.id}.png" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}"/>` };
   }).sort((a, b) => a.y - b.y).map(p => p.html).join('');
   const full = extra => `<image href="art/bowl-full.png" width="1627" height="1315" ${extra}/>`;
   return `<svg class="bowl" viewBox="0 0 1627 1315" role="img" aria-label="마라탕 그릇">
-    <clipPath id="soup"><ellipse id="broth" cx="813" cy="586" rx="668" ry="398"/></clipPath>
+    <clipPath id="soup"><path id="broth" d="${brothShape(0).d}"/></clipPath>
     <image href="art/bowl-empty.png" width="1627" height="1315"/>
-    <g id="liquid">${full('clip-path="url(#soup)"')}</g>
+    <g id="liquid">${full('clip-path="url(#soup)"')}<path id="broth-edge" fill="rgba(240,128,40,.75)" d="${brothShape(0).edge}"/></g>
     ${pieces}</svg>`;
+}
+
+// 국물 모양: 80%까지는 가득 → 그릇 바닥 타원으로 내려앉고, 남은 20% 동안 바닥에서 말라요
+function brothShape(ratio) {
+  const sink = Math.min(1, ratio / .8), dry = Math.max(0, (ratio - .8) / .2);
+  const mix = (from, to) => from + (to - from) * sink;
+  const cy = mix(586, 768), rx = mix(668, 400), ry = mix(398, 208);
+  const keep = 1 - dry;
+  const d = dotEllipse(813, Math.round(cy / 16) * 16, rx * keep, ry * keep, false, 16);
+  return { cy, rx, ry, d: d.fill + d.edge, edge: d.edge };
 }
 
 function malaStudy(lines, minutes, saved) {
@@ -269,16 +279,21 @@ function malaStudy(lines, minutes, saved) {
     <div class="bubble" id="bubble" aria-live="polite"></div>
     ${table(bowlSvg(lines))}${controls()}`);
   const pieces = $$('.piece').sort((a, b) => b.dataset.k - a.dataset.k); // 먹는 순서
-  const broth = $('#broth');
   let eaten = 0;
   startTimer(minutes, {
     tick: elapsed => {
       const ratio = Math.min(1, elapsed / (minutes * 60));
       const n = Math.floor(ratio * pieces.length + 1e-9);
       for (; eaten < n; eaten++) pieces[eaten].classList.add('eaten');
-      broth.setAttribute('cy', 586 + 190 * ratio);
-      broth.setAttribute('rx', 668 - 400 * ratio);
-      broth.setAttribute('ry', 398 - 280 * ratio);
+      const broth = brothShape(ratio);
+      $('#broth').setAttribute('d', broth.d);
+      $('#broth-edge').setAttribute('d', broth.edge);
+      // 남은 재료는 국물을 따라 내려가요
+      for (const p of pieces) {
+        const { dx, dy, size } = p.dataset;
+        p.setAttribute('x', 813 + dx * broth.rx / 668 - size / 2);
+        p.setAttribute('y', broth.cy + dy * broth.ry / 398 - size / 2);
+      }
     },
     done: () => { $('#liquid').style.display = 'none'; $('#bubble').textContent = '완탕!'; },
   }, saved || { kind: 'mala', name: '마랄탕', minutes, lines: lines.map(([g, q]) => [g.id, q]) });
