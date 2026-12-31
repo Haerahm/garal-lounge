@@ -299,11 +299,11 @@ function startTimer(minutes, { tick, done }, session) {
     return total ? Math.min(e, total) : e;
   };
   const save = () => { session.seen = Date.now(); store(SESSION, session); };
-  // 끝났거나 그만둘 때 기록에 남겨요 (1분 미만과 ?speed 확인용은 빼고)
+  // 끝났거나 그만둘 때 기록에 남겨요 (1분 미만과 ?speed 확인용은 빼고, 내 컴퓨터 미리보기에서는 배속도 남겨요)
   const finish = () => {
     const sec = Math.round(elapsed()), { id, drink, name } = session;
     store(SESSION, null);
-    if (SPEED !== 1 || sec < 60) return;
+    if ((SPEED !== 1 && location.hostname !== 'localhost') || sec < 60) return;
     store(LOG, [...load(LOG, []).filter(r => r.id !== id), { id, at: Date.now(), drink, name, sec, done: total > 0 && elapsed() >= total }]);
   };
   quitSession = finish;
