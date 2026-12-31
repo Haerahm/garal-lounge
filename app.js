@@ -14,7 +14,9 @@ const DRINKS = [
   { id: 'ashotchu', name: '아이스티', cup: 'tall', top: 49, colors: [[0, '#e8b468', '#8a4a14']] },
   { id: 'americano', name: '아이스 아메리카노', cup: 'tall', top: 79, colors: [[0, '#b9702c', '#4a1f0c']] },
   { id: 'cream', name: '생크림 아메리카노', cup: 'tall', top: 80, colors: [[0, '#f4f1ea', '#bdb29e'], [416, '#b9702c', '#4a1f0c']] },
-  { id: 'unicorn', name: '유니콘 프라페', cup: 'tall', top: 0, colors: [[0, '#f8eef4', '#d58ac4'], [316, '#d3aadd', '#8a63a8']] },
+  { id: 'unicorn', name: '유니콘 프라페', cup: 'tall', top: 0,
+    // 잔이 낮아서 빈 잔 그림을 바닥 기준으로 눌러요
+    glass: .788, surfaceFrom: 300, colors: [[0, '#f8eef4', '#d58ac4'], [316, '#d3aadd', '#8a63a8']] },
   { id: 'latte', name: '아이스 라떼', cup: 'ribbed', top: 30, colors: [[0, '#cf9a5c', '#7a4a1c'], [330, '#f3ebd8', '#bda878']] },
   { id: 'matcha', name: '말차 라떼', cup: 'ribbed', top: 28, colors: [[0, '#9fc25a', '#3f5f18'], [354, '#eee9d8', '#a9a58c']] },
   { id: 'sesame', name: '흑임자 라떼', cup: 'ribbed', top: 39, colors: [[0, '#bdbdba', '#6d6d6a'], [279, '#7a4620', '#3f200c'], [364, '#efeee6', '#a8a79c']] },
@@ -86,7 +88,7 @@ function glassSvg(d) {
   const img = (name, extra = '') => `<image href="${art(name)}" width="${c.w}" height="${c.h}" ${extra}/>`;
   return `<svg class="glass" style="--w:${c.w}" viewBox="0 0 ${c.w} ${c.h}" role="img" aria-label="${d.name}">
     <clipPath id="level"><rect id="liquid" width="${c.w}" height="${c.h}"/></clipPath>
-    ${img(c.empty)}${img(d.id, 'clip-path="url(#level)"')}
+    ${img(c.empty, d.glass ? `preserveAspectRatio="none" transform="translate(0 ${c.h * (1 - d.glass)}) scale(1 ${d.glass})"` : '')}${img(d.id, 'clip-path="url(#level)"')}
     <ellipse id="surface" cx="${c.cx}" ry="${c.ry}" stroke-width="5" style="display:none"/></svg>`;
 }
 
@@ -112,7 +114,7 @@ function cafeStudy(drink, minutes) {
     surface.setAttribute('rx', halfWidth(cup.width, y));
     surface.setAttribute('fill', fill);
     surface.setAttribute('stroke', edge);
-    surface.style.display = left > 0 && y > cup.surfaceFrom ? '' : 'none';
+    surface.style.display = left > 0 && y > (drink.surfaceFrom || cup.surfaceFrom) ? '' : 'none';
   };
   startTimer(minutes, {
     // unlimited 는 60분마다 한 잔을 비우고 리필
