@@ -1,10 +1,26 @@
 // ── 음료 추가하는 곳 ──────────────────────────────
-// full / empty: 같은 위치에 겹쳐지는 가득 찬 잔과 빈 잔 그림
-// w, h: 그림 크기, top / bottom: 음료의 맨 위와 바닥 높이
+// 컵: 그림 크기(w, h), 음료 바닥 높이(bottom), 수면 가운데(cx), 수면 납작한 정도(ry),
+// surfaceFrom: 이 높이 아래부터 수면을 그림, width: [높이, 수면 반너비]
+const CUPS = {
+  tall: { empty: 'tall-empty', w: 407, h: 775, bottom: 712, cx: 196, ry: 17, surfaceFrom: 190,
+    width: [[140, 170], [390, 158], [690, 130]] },
+  ribbed: { empty: 'ribbed-empty', w: 392, h: 572, bottom: 520, cx: 196, ry: 17, surfaceFrom: 135,
+    width: [[150, 170], [505, 156]] },
+  teacup: { empty: 'cup-empty', w: 626, h: 446, bottom: 343, cx: 301, ry: 26, surfaceFrom: 115,
+    width: [[90, 196], [190, 186], [290, 146], [340, 108]] },
+};
+// top: 음료(토핑)의 맨 위 높이, colors: [이 높이부터, 수면색, 테두리색]
 const DRINKS = [
-  { id: 'ashotchu', name: '아샷추', full: 'art/glass-full.png', empty: 'art/glass-empty.png',
-    w: 784, h: 1455, top: 0, bottom: 1330 },
+  { id: 'ashotchu', name: '아샷추', cup: 'tall', top: 49, colors: [[0, '#e8b468', '#8a4a14']] },
+  { id: 'americano', name: '아이스 아메리카노', cup: 'tall', top: 79, colors: [[0, '#b9702c', '#4a1f0c']] },
+  { id: 'cream', name: '생크림 아메리카노', cup: 'tall', top: 80, colors: [[0, '#f4f1ea', '#bdb29e'], [416, '#b9702c', '#4a1f0c']] },
+  { id: 'unicorn', name: '유니콘 프라페', cup: 'tall', top: 0, colors: [[0, '#f8eef4', '#d58ac4'], [316, '#d3aadd', '#8a63a8']] },
+  { id: 'latte', name: '아이스 라떼', cup: 'ribbed', top: 30, colors: [[0, '#cf9a5c', '#7a4a1c'], [330, '#f3ebd8', '#bda878']] },
+  { id: 'matcha', name: '말차 라떼', cup: 'ribbed', top: 28, colors: [[0, '#9fc25a', '#3f5f18'], [354, '#eee9d8', '#a9a58c']] },
+  { id: 'sesame', name: '흑임자 라떼', cup: 'ribbed', top: 39, colors: [[0, '#bdbdba', '#6d6d6a'], [279, '#7a4620', '#3f200c'], [364, '#efeee6', '#a8a79c']] },
+  { id: 'greentea', name: '녹차', cup: 'teacup', top: 70, colors: [[0, '#dbe58c', '#8a9a3a']] },
 ];
+const art = name => `art/drinks/${name}.png`;
 
 // ── 재료: 선반 한 줄에 6개씩 ─────────────────────
 const INGREDIENTS = [
@@ -47,8 +63,9 @@ function home() {
 
 // ── 가페 ─────────────────────────────────────────
 function drinks() {
-  show(`<div class="panel"><h2>Menu</h2>
-    <div class="row">${DRINKS.map(d => `<button class="card" data-id="${d.id}"><img src="${d.full}" alt="">${d.name}</button>`).join('')}</div></div>`);
+  const card = d => `<button class="card" data-id="${d.id}">
+    <span class="shot"><img src="${art(d.id)}" style="--h:${CUPS[d.cup].h}" alt=""></span>${d.name}</button>`;
+  show(`<div class="panel menu"><h2>Menu</h2><div class="cards">${DRINKS.map(card).join('')}</div></div>`);
   $$('.card').forEach(b => b.onclick = () => sizes(DRINKS.find(d => d.id === b.dataset.id)));
 }
 
@@ -65,25 +82,37 @@ function sizes(drink) {
 }
 
 function glassSvg(d) {
-  const img = (src, extra = '') => `<image href="${src}" width="${d.w}" height="${d.h}" ${extra}/>`;
-  return `<svg class="glass" viewBox="0 0 ${d.w} ${d.h}" role="img" aria-label="${d.name}">
-    <clipPath id="level"><rect id="liquid" width="${d.w}" height="${d.h}"/></clipPath>
-    ${img(d.empty)}${img(d.full, 'clip-path="url(#level)"')}
-    <ellipse id="surface" cx="${d.w / 2}" ry="34" fill="#e8b468" stroke="#8a4a14" stroke-width="10"/></svg>`;
+  const c = CUPS[d.cup];
+  const img = (name, extra = '') => `<image href="${art(name)}" width="${c.w}" height="${c.h}" ${extra}/>`;
+  return `<svg class="glass" style="--w:${c.w}" viewBox="0 0 ${c.w} ${c.h}" role="img" aria-label="${d.name}">
+    <clipPath id="level"><rect id="liquid" width="${c.w}" height="${c.h}"/></clipPath>
+    ${img(c.empty)}${img(d.id, 'clip-path="url(#level)"')}
+    <ellipse id="surface" cx="${c.cx}" ry="${c.ry}" stroke-width="5" style="display:none"/></svg>`;
+}
+
+// [높이, 반너비] 표에서 y 높이의 반너비를 구해요
+function halfWidth(table, y) {
+  const i = table.findIndex(([ty]) => y <= ty);
+  if (i === 0) return table[0][1];
+  if (i < 0) return table.at(-1)[1];
+  const [y0, w0] = table[i - 1], [y1, w1] = table[i];
+  return w0 + (w1 - w0) * (y - y0) / (y1 - y0);
 }
 
 function cafeStudy(drink, minutes) {
   show(`<p class="sub">가페 · ${drink.name}</p><div class="time" id="time"></div>
     <div class="bubble" id="bubble" aria-live="polite"></div>
     <div class="scene">${glassSvg(drink)}</div>${controls()}`);
-  const liquid = $('#liquid'), surface = $('#surface');
+  const liquid = $('#liquid'), surface = $('#surface'), cup = CUPS[drink.cup];
   const setLevel = left => {
-    const y = drink.top + (drink.bottom - drink.top) * (1 - left);
-    liquid.setAttribute('y', left > 0 ? y : drink.h);
-    // 잔이 아래로 갈수록 좁아지는 만큼 수면도 좁게
+    const y = drink.top + (cup.bottom - drink.top) * (1 - left);
+    liquid.setAttribute('y', left >= 1 ? 0 : left > 0 ? y : cup.h);
+    const [, fill, edge] = drink.colors.findLast(([from]) => y >= from);
     surface.setAttribute('cy', y);
-    surface.setAttribute('rx', drink.w * (.45 - .13 * y / drink.h));
-    surface.style.display = left > 0 && y > 320 ? '' : 'none';
+    surface.setAttribute('rx', halfWidth(cup.width, y));
+    surface.setAttribute('fill', fill);
+    surface.setAttribute('stroke', edge);
+    surface.style.display = left > 0 && y > cup.surfaceFrom ? '' : 'none';
   };
   startTimer(minutes, {
     // unlimited 는 60분마다 한 잔을 비우고 리필
